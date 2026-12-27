@@ -229,13 +229,14 @@ Object.assign(host, { fileUrl: S.fileUrl, hasFile: S.hasFile, findNote: S.find, 
 
 let bar, ext, heads;
 function makeState(n) { const f = /^---\n[\s\S]*?\n---(?:\n|$)/.exec(n.body); return EditorState.create({ doc: n.body, selection: { anchor: f ? f[0].length : 0 }, extensions: ext }); }
-function openNote(id, focus = true) {
+// `instead`: the open note that this one takes the place of
+function openNote(id, focus = true, instead) {
   const n = S.notes.get(id); if (!n) return; flush(); if (cur) states.set(cur.id, [view.state, $('#scroll').scrollTop]); closeDlg(); closePop(); if (n.trashed) { delete n.trashed; S.saveNote(n); }
   if (cur && cur.id !== id) { const B = document.body.classList; B.remove('turned'); $('#sheet').offsetWidth; B.add('turned'); }
-  cur = n; seen.set(id, Date.now()); set.cur = id; if (!set.tabs.includes(id)) set.tabs.push(id); keep(); let st = states.get(id); if (st && st[0].doc.toString() !== n.body) st = null; view.setState(st ? st[0] : makeState(n)); view.contentDOM.setAttribute('spellcheck', set.spell); view.dispatch({ effects: refresh.of(null) }); $('#title').value = n.title === 'Untitled' || /^Untitled \d+$/.test(n.title) ? '' : n.title; grow(); $('#scroll').scrollTop = st ? st[1] : 0; heads.now(); warm(n);
+  cur = n; seen.set(id, Date.now()); set.cur = id; const at = instead && instead !== id ? set.tabs.indexOf(instead) : -1; if (at >= 0) { if (set.tabs.includes(id)) set.tabs.splice(at, 1); else { set.tabs[at] = id; hue.set(id, hue.get(instead)); } } if (!set.tabs.includes(id)) set.tabs.push(id); keep(); let st = states.get(id); if (st && st[0].doc.toString() !== n.body) st = null; view.setState(st ? st[0] : makeState(n)); view.contentDOM.setAttribute('spellcheck', set.spell); view.dispatch({ effects: refresh.of(null) }); $('#title').value = n.title === 'Untitled' || /^Untitled \d+$/.test(n.title) ? '' : n.title; grow(); $('#scroll').scrollTop = st ? st[1] : 0; heads.now(); warm(n);
   document.title = (n.title || 'Untitled') + ' · Windowsill'; tabs(); crumb(); rule(); counts(true); goal(); back(); drawer(); saved(); drawTimer(); openTabs(false); if (innerWidth <= 1180) openDrawer(false); if (focus && !matchMedia('(pointer:coarse)').matches) $('#title').value ? view.focus() : $('#title').focus();
 }
-async function newNote({ title = '', folder = '', body = '' } = {}) { const n = { id: S.uid(), title: S.freeTitle(S.cleanTitle(title), folder || ''), folder: S.cleanFolder(folder || ''), body, created: Date.now(), updated: Date.now() }; await S.saveNote(n); openNote(n.id); if (!title) $('#title').focus(); return n; }
+async function newNote({ title = '', folder = '', body = '', instead } = {}) { const n = { id: S.uid(), title: S.freeTitle(S.cleanTitle(title), folder || ''), folder: S.cleanFolder(folder || ''), body, created: Date.now(), updated: Date.now() }; await S.saveNote(n); openNote(n.id, true, instead); if (!title) $('#title').focus(); return n; }
 function closeTab(id) { const i = set.tabs.indexOf(id); if (i < 0) return; const side = $('#tabside').classList.contains('open'); if (side) setTimeout(() => openTabs(true)); flush(); set.tabs.splice(i, 1); if (cur?.id === id) { cur = null; states.delete(id); const n = set.tabs[Math.min(i, set.tabs.length - 1)]; if (n) openNote(n); else { const l = S.live().filter(x => x.id !== id).sort((a, b) => b.updated - a.updated)[0]; l ? openNote(l.id) : newNote(); } } else tabs(); keep(); }
 // The welcome note: open it, put it away, or start it over
 const openGuide = async () => { if (!S.place()) set.guide = true; keep(); await S.addGuide(true); openNote('guide'); drawer(); };
@@ -321,7 +322,9 @@ const dayNote = d => S.live().find(n => n.title === dayTitle(d) && n.folder === 
 // {{date}}, {{time}} and {{title}} in a template become the real thing
 const fill = (s, title, date) => s.replace(/\{\{\s*(date|title|time)\s*\}\}/gi, (m, k) => /time/i.test(k) ? new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : /date/i.test(k) ? date : title);
 const inTemplates = n => { const f = S.cleanFolder(set.templateFolder) || 'Templates'; return n.folder === f || n.folder.startsWith(f + '/'); };
-async function openDay(d = new Date()) { const n = dayNote(d); if (n) return openNote(n.id); const t = S.notes.get(set.dailyTemplate), title = dayTitle(d); const body = t ? fill(t.body, title, title) : ''; await newNote({ title, folder: dayFolder(d), body }); }
+const isDaily = n => { const d = DAYSTYLE(set.dailyStyle)(n.title); return !!d && dayNote(d) === n; };
+// Going to today from another day's note takes over its tab. From any other note, or to any other day, it gets a tab of its own.
+async function openDay(d = new Date()) { const instead = cur && d.toDateString() === new Date().toDateString() && isDaily(cur) ? cur.id : undefined, n = dayNote(d); if (n) return openNote(n.id, true, instead); const t = S.notes.get(set.dailyTemplate), title = dayTitle(d); const body = t ? fill(t.body, title, title) : ''; await newNote({ title, folder: dayFolder(d), body, instead }); }
 
 // Which day a note is for, if it is a daily note named in this style
 const DAYSTYLE = s => { const m = new Map(); return t => { let d = null, x; if (s === 'iso') { x = /^(\d{4})-(\d\d)-(\d\d)$/.exec(t); d = x && new Date(+x[1], x[2] - 1, +x[3]); } else if (s === 'long') { x = /^\w+ (\d{1,2} \w+ \d{4})$/.exec(t); d = x && new Date(x[1]); } else { if (!m.size) for (let i = -400, n = new Date(); i < 5500; i++) { const e = new Date(n.getFullYear(), n.getMonth(), n.getDate() - i); m.set(dayTitle(e, s), e); } d = m.get(t); } return d && !isNaN(d) && dayTitle(d, s) === t ? d : null; }; };

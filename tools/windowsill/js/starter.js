@@ -65,7 +65,7 @@ ${T}
 
 ## Every day
 
-- **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. You can choose their folder and a note to start from under **Daily**.
+- **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. Going to today from another day’s note swaps it in, so old days don’t pile up. You can choose their folder and a note to start from under **Daily**.
 - **Inbox:** press **${C} ${MAC ? '⇧' : 'Shift'} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
 - **Focus:** there’s a timer, **Dim other text**, which leaves only the paragraph or line you’re on at full strength, and an “only forward” mode for messy first drafts.
 
