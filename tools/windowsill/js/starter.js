@@ -46,7 +46,7 @@ ${T}
 
 - Paste or drop a picture anywhere. Drag its edge to resize it.
 - Paste a link from YouTube, Spotify, SoundCloud, Apple Music, Vimeo, Loom, Figma, CodePen, Pinterest or Google Docs on an empty line, and it opens right in the note.
-- Type \`[[\` to link to another note. \`![[Name of a note]]\` shows that whole note inside this one.
+- Type \`[[\` to link to another note. \`![[Name of a note]]\` shows that whole note inside this one. Rest on a link to peek at the note without opening it.
 - Write \`#ideas\` anywhere to tag a note. Search for \`#\` to see every tag.
 - Want a date, a status or anything else at the top? Choose **Add properties** in the ••• menu.
 
@@ -59,7 +59,9 @@ ${T}
 - If you know regular expressions, the \`.*\` button in that box turns them on. If you don’t, you’ll never need it.
 - The panel button, top left, has your folders, tags, calendar and trash. Drag notes and folders to move them, and sort them with the button beside **Notes**. The trash keeps things for 30 days.
 - To move, export or trash several notes at once, hold **${C}** or **Shift** and click them in the panel. On a phone, choose **Select several** in a note’s menu.
+- Point at a heading, or click into it, and a small arrow shows up on its left. It tucks away everything under that heading.
 - Long note? The small dashes in the page’s left margin open into a list of its headings. On a phone, that list is in the ••• menu.
+- Select some words to see how many there are.
 - Right click almost anything for a menu: words, links, tables, notes, folders, even the view. Items with an arrow open to the side when you rest on them. For spelling fixes, hold Shift while you right click.
 - Your open notes wait beside the page as bookmarks. If you’d like tabs, books or a pile of paper, change it in settings, under **Page**.
 
@@ -100,6 +102,10 @@ The line at the bottom of the page always says where your note is saved. Done wi
 > Closing the tab is fine. Clearing your browser’s data for this site is not. That would take your notes with it, so keep a copy somewhere else.
 
 **Import and export**, at the bottom of the notes panel, saves everything as one file, theme and settings included. It can also turn it all into a code to paste into another browser.
+
+## Sharing a note
+
+Choose **Share as a link** in the ••• menu. The whole note goes inside the link, with your theme and font, so nothing is uploaded and nobody needs an account. It opens here like a note of their own, whether or not they’ve used Windowsill before. Pictures from your device stay behind, because they don’t fit in a link.
 
 ## On a phone
 

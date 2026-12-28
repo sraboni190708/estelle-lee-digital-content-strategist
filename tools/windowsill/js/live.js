@@ -1,7 +1,8 @@
 // Live preview: the text stays plain Markdown, the symbols step aside until you reach them.
-import { EditorState, StateField, StateEffect, EditorView, ViewPlugin, Decoration, WidgetType, syntaxTree, ensureSyntaxTree, HighlightStyle, syntaxHighlighting, tags as t, EditorSelection, Prec, keymap } from './vendor.js';
+import { EditorState, StateField, StateEffect, EditorView, ViewPlugin, Decoration, WidgetType, syntaxTree, ensureSyntaxTree, HighlightStyle, syntaxHighlighting, tags as t, EditorSelection, Prec, keymap, foldedRanges } from './vendor.js';
 import { embedDom, isImageUrl } from './embeds.js';
 import { inline, html } from './render.js';
+import { hasBelow, foldAt } from './fold.js';
 
 // ---------------------------------------------------------------- extra Markdown: ==mark==, [[note]], #tag
 const punct = /[\s!-/:-@[-`{-~\u2000-\u206f]/;
@@ -182,11 +183,11 @@ class Props extends WidgetType {
 function blocks(state) {
   const deco = [], doc = state.doc, f = frontRange(doc), ver = state.field(version); let gone = [];
   if (f) { const P = parseFront(doc.sliceString(0, f.to)); if (P && !touches(state, 0, f.to)) deco.push(Decoration.replace(host.showProps ? { widget: new Props(doc.sliceString(0, f.to)), block: true } : { widget: new Nothing(), block: true }).range(0, f.to)); }
-  const tree = ensureSyntaxTree(state, doc.length, 40) || syntaxTree(state), min = f ? f.to : -1;
+  const tree = ensureSyntaxTree(state, doc.length, 40) || syntaxTree(state), min = f ? f.to : -1, tucked = p => { let y = false; foldedRanges(state).between(p, p, (a, z) => { if (a < p && z >= p) y = true; }); return y; };
   tree.iterate({ enter(n) {
     if (n.name === 'Document') return; if (n.from < min) return false;
     if (n.name === 'Table') { const a = doc.lineAt(n.from); if (a.from === n.from && !touches(state, n.from, n.to)) deco.push(Decoration.replace({ widget: new Table(doc.sliceString(n.from, n.to)), block: true }).range(n.from, n.to)); return false; }
-    if (n.name === 'Paragraph') { for (let l = doc.lineAt(n.from); ; l = doc.line(l.number + 1)) { if (l.length < 2000 && l.text.includes('![')) { const m = IMG_LINE.exec(l.text), w = !m && WIKI_LINE.exec(l.text); if (m || w) { const [s, a] = m ? [m[2], m[1]] : [w[1].split('|')[0].trim(), w[1].split('|')[1] || '']; const wd = new Embed(s, a, !!w, ver); if (!touches(state, l.from, l.to)) { gone.push(l.from); deco.push(Decoration.line({ class: 'cm-gone' }).range(l.from), Decoration.replace({}).range(l.from, l.to)); } deco.push(Decoration.widget({ widget: wd, block: true, side: 1 }).range(l.to)); } } if (l.to >= n.to || l.number >= doc.lines) break; } return false; }
+    if (n.name === 'Paragraph') { for (let l = doc.lineAt(n.from); ; l = doc.line(l.number + 1)) { if (l.length < 2000 && l.text.includes('![')) { const m = IMG_LINE.exec(l.text), w = !m && WIKI_LINE.exec(l.text); if (m || w) { const [s, a] = m ? [m[2], m[1]] : [w[1].split('|')[0].trim(), w[1].split('|')[1] || '']; const wd = new Embed(s, a, !!w, ver); if (!touches(state, l.from, l.to)) { gone.push(l.from); deco.push(Decoration.line({ class: 'cm-gone' }).range(l.from), Decoration.replace({}).range(l.from, l.to)); } if (!tucked(l.to)) deco.push(Decoration.widget({ widget: wd, block: true, side: 1 }).range(l.to)); } } if (l.to >= n.to || l.number >= doc.lines) break; } return false; }
     return false;
   } });
   return Decoration.set(deco, true);
@@ -195,7 +196,7 @@ class Nothing extends WidgetType { eq() { return true; } toDOM() { return el('di
 const version = StateField.define({ create: () => 0, update: (v, tr) => tr.effects.some(e => e.is(refresh)) ? v + 1 : v });
 const blockField = StateField.define({
   create: s => blocks(s),
-  update(v, tr) { if (tr.docChanged || showing(tr.state) !== showing(tr.startState) || tr.effects.some(e => e.is(refresh)) || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return blocks(tr.state); return v; },
+  update(v, tr) { if (tr.docChanged || showing(tr.state) !== showing(tr.startState) || foldedRanges(tr.state) !== foldedRanges(tr.startState) || tr.effects.some(e => e.is(refresh)) || syntaxTree(tr.state) !== syntaxTree(tr.startState)) return blocks(tr.state); return v; },
   provide: f => [EditorView.decorations.from(f)],
 });
 
@@ -212,7 +213,7 @@ function inlineDeco(view) {
   for (const { from, to } of view.visibleRanges) syntaxTree(state).iterate({ from, to, enter(n) {
     if (n.from < min && n.name !== 'Document') return false;
     const name = n.name, node = n.node;
-    if (name.startsWith('ATXHeading')) { line(n.from, L('cm-h cm-h' + name.slice(-1))); return; }
+    if (name.startsWith('ATXHeading')) { const l = doc.lineAt(n.from), shut = foldAt(state, l); line(n.from, L('cm-h cm-h' + name.slice(-1))); if (node.parent.name === 'Document' && (shut || hasBelow(doc, l))) line(n.from, L('cm-fh' + (touches(state, l.from, l.to) ? ' cm-in' : '') + (shut ? ' cm-shut' : ''))); return; }
     if (name.startsWith('SetextHeading')) { line(n.from, L('cm-h cm-h' + name.slice(-1))); return; }
     if (name === 'HeaderMark') { const l = doc.lineAt(n.from); if (node.parent.name.startsWith('Setext')) { out.push(dim.range(n.from, n.to)); return; } const lead = n.from === l.from || !l.text.slice(0, n.from - l.from).trim(); if (lead) { const e = Math.min(l.to, n.to + (/^\s*/.exec(doc.sliceString(n.to, l.to))[0].length)); if (touches(state, l.from, l.to)) out.push(dim.range(n.from, n.to)); else out.push(hide.range(l.from, e)); } return; }
     if (CONTENT[name]) { out.push(CONTENT[name].range(n.from, n.to)); return; }
@@ -250,7 +251,7 @@ class Word extends WidgetType { constructor(k) { super(); this.k = k; } eq(o) { 
 
 const inlinePlugin = ViewPlugin.fromClass(class {
   constructor(v) { Object.assign(this, inlineDeco(v)); this.tree = syntaxTree(v.state); }
-  update(u) { if (u.docChanged || showing(u.state) !== showing(u.startState) || (host.focusMode && u.selectionSet) || u.viewportChanged || syntaxTree(u.state) !== this.tree || u.transactions.some(t => t.effects.some(e => e.is(refresh) || e.is(setFocus)))) { if (u.view.composing && !u.docChanged) return; Object.assign(this, inlineDeco(u.view)); this.tree = syntaxTree(u.state); } }
+  update(u) { if (u.docChanged || showing(u.state) !== showing(u.startState) || (host.focusMode && u.selectionSet) || u.viewportChanged || foldedRanges(u.state) !== foldedRanges(u.startState) || syntaxTree(u.state) !== this.tree || u.transactions.some(t => t.effects.some(e => e.is(refresh) || e.is(setFocus)))) { if (u.view.composing && !u.docChanged) return; Object.assign(this, inlineDeco(u.view)); this.tree = syntaxTree(u.state); } }
 }, { decorations: p => p.deco, provide: p => EditorView.atomicRanges.of(v => v.plugin(p)?.atom || Decoration.none) });
 
 const codeColors = syntaxHighlighting(HighlightStyle.define([

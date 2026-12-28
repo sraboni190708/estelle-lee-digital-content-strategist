@@ -1,6 +1,7 @@
 // The right-click menu on the page. Shift + right click still gives the browser's own, which knows about spelling.
 import { syntaxTree } from './vendor.js';
 import { gaps } from './lists.js';
+import { hasBelow, foldAt, toggleFold } from './fold.js';
 import { BLOCKS, blockAt, setBlock, toggle, isOn, insertText } from './edit.js';
 
 // Clipboard actions keep the page focused, so the browser's own cut and copy do the work.
@@ -39,6 +40,7 @@ export function pageMenu(e, view, app) {
   if (a?.dataset.href) { let h = a.dataset.href; if (/^www\./i.test(h)) h = 'https://' + h; if (/^(https?|mailto):/i.test(h)) out.push(['link', 'Open the link', () => open(h, '_blank', 'noopener')], ['copy', 'Copy the link', () => navigator.clipboard.writeText(h).then(() => app.toast('Link copied'))], '-'); }
   else if (a?.dataset.note) out.push(['note', 'Open “' + (a.dataset.note.length > 20 ? a.dataset.note.slice(0, 19) + '…' : a.dataset.note) + '”', () => app.follow(a.dataset.note)], '-'); else if (a?.dataset.tag) out.push(['tag', 'See everything tagged ' + a.dataset.tag, () => app.tagged(a.dataset.tag)], '-');
   const l = s.doc.lineAt(r.head), box = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/.exec(l.text); if (box) out.push(['todo', box[2] === ' ' ? 'Check it off' : 'Uncheck it', () => { view.dispatch({ changes: { from: l.from + box[1].length, to: l.from + box[1].length + 1, insert: box[2] === ' ' ? 'x' : ' ' } }); }], '-');
+  const shut = foldAt(s, l); if (shut || (/^ {0,3}#{1,6}[ \t]/.test(l.text) && hasBelow(s.doc, l))) out.push([shut ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6', shut ? 'Show this section' : 'Tuck this section away', () => toggleFold(view, view.state.doc.lineAt(l.from))], '-');
   let code = false; for (let n = syntaxTree(s).resolveInner(r.head, -1); n; n = n.parent) if (/Code/.test(n.name)) code = true;
   return [...out, ...clip(false), '-', !code && { ic: 'plus', name: 'Insert', sub: () => app.inserts.map(x => [x.ic, x.label, () => { view.focus(); x.apply(view, null, r.head, r.head); }, x.hint?.()]) }, !code && turn, !code && gap(r.head), '-', ['all', 'Select all', () => { view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } }); view.focus(); }, app.key('mod', 'A')], ['find', 'Find and replace', () => app.find(true), app.key('mod', 'F')]];
 }

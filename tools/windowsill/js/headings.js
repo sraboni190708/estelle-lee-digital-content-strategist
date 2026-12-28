@@ -1,4 +1,5 @@
 // The headings of a note, as small dashes in the page's left margin. Rest on them and they open into a list.
+import { reveal } from './fold.js';
 const clean = s => s.replace(/\s+#+\s*$/, '').replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<\/?[a-z][^>]*>/gi, '').replace(/\*\*|__|~~|==|`|(^|\s)[*_](?=\S)|(\S)[*_](?=\s|$)/g, '$1$2').replace(/\\([^\w\s])/g, '$1').trim();
 export function headingsIn(text) {
   const out = []; let at = 0, fence = '', front = /^---\r?\n[\s\S]*?\n---(?=\r?\n|$)/.exec(text)?.[0].length || 0;
@@ -27,6 +28,7 @@ export function headings({ view, scroller, sheet, on }) {
   };
   // Lines further down haven't been measured yet, so aim, look again, and correct
   function go(at) {
+    reveal(view(), at);
     clearTimeout(going); picked = null; let n = 0, was = -1; const target = () => { const v = view(); return Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, scroller.scrollTop + v.documentTop + v.lineBlockAt(Math.min(at, v.state.doc.length)).top - scroller.getBoundingClientRect().top - 26)); };
     const step = () => { const y = scroller.scrollTop; if (Math.abs(y - was) > .5) { was = y; going = setTimeout(step, 70); return; } const t = target(); if (Math.abs(t - y) > 2 && n++ < 6) { was = -1; scroller.scrollTo({ top: t, behavior: n > 1 || calm() ? 'auto' : 'smooth' }); going = setTimeout(step, 90); return; } picked = { at, y }; soon(); }; step(); if (n === 0) step();
   }

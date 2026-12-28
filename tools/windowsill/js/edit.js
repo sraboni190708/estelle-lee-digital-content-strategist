@@ -3,6 +3,7 @@ import { EditorState, EditorView, EditorSelection, Prec, keymap, drawSelection, 
 import { finder, toMatch, openFind, closeFind } from './replace.js';
 import { livePreview, extraSyntax, frontRange, picking } from './live.js';
 import { autoEmbeds } from './embeds.js';
+import { folding } from './fold.js';
 import { shift, back, leave, recount, itemAt, spaced, leftAt } from './lists.js';
 
 export const P = { // icon paths, 24px grid, stroked
@@ -103,7 +104,7 @@ export function writing(app) {
     markdown({ base: markdownLanguage, codeLanguages, extensions: [extraSyntax], addKeymap: false, completeHTMLTags: false }),
     markdownLanguage.data.of({ closeBrackets: { brackets: ['(', '[', '{', '"'] } }), closeBrackets(), wrapKeys,
     autocompletion({ override: [slash, wiki, tag], icons: false, defaultKeymap: true, maxRenderedOptions: 40, activateOnTypingDelay: 40, addToOptions: [{ render: c => { const s = document.createElement('span'); s.className = 'oi'; s.innerHTML = icon(c.ic); return s; }, position: 10 }] }),
-    search({ top: true, createPanel: finder(app), scrollToMatch: toMatch }), placeholder('Start writing, or press / for ideas'), livePreview, leftAt,
+    search({ top: true, createPanel: finder(app), scrollToMatch: toMatch }), placeholder('Start writing, or press / for ideas'), livePreview, folding, leftAt,
     EditorView.contentAttributes.of({ 'aria-label': 'Note', autocorrect: 'on', autocapitalize: 'sentences' }),
     EditorView.domEventHandlers({ paste, drop(e) { if (e.dataTransfer?.files.length) { e.preventDefault(); return true; } return false; } }),
     Prec.high(keymap.of([
