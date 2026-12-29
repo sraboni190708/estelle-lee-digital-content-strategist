@@ -33,7 +33,7 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 @media(prefers-reduced-motion:no-preference){.turned #title,.turned #crumb,.turned #editor,.turned #back{animation:turn-in .22s ease-out}@keyframes turn-in{from{opacity:0;transform:translateY(5px)}}#marks .tab,#tops .tab{transition:background .3s,color .3s,padding .18s,max-width .18s,height .16s}}
 
 /* ---------- top bar */
-#top{position:fixed;inset:0 0 auto;height:var(--top);display:flex;align-items:center;gap:6px;padding:8px 12px;z-index:20;color:var(--chrome);transition:opacity .5s}
+#top{position:fixed;inset:0 0 auto;height:var(--top);display:flex;align-items:center;gap:2px;padding:8px 12px;z-index:20;color:var(--chrome);transition:opacity .5s}
 body.typing #top{opacity:.28}.typing #heads:not(.open):not(:hover),.quiet #heads:not(.open):not(:hover){opacity:.4}
 #top:hover,#top:focus-within{opacity:1!important}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;flex:none;transition:background .15s}
@@ -308,7 +308,7 @@ a.fbtn{color:inherit;text-decoration:none}.fbtn+.fbtn{margin-top:10px}.two .fbtn
 @media(max-width:1180px){body.pinned #scroll{left:0}}
 @media(max-width:720px){
   :root{--top:56px}
-  #top{padding:6px 8px;gap:2px;justify-content:flex-end}#b-notes{margin-right:auto}#top>#tabs,#b-sound,#b-timer:not(.live){display:none}#b-timer.live{order:-1;margin-right:auto}#b-notes{order:-2}#top:has(.live) #b-notes{margin-right:4px}
+  #top{padding:6px 8px;gap:2px;justify-content:flex-end}#b-notes{margin-right:auto}#top>#tabs,#b-sound,#b-timer:not(.live){display:none}#b-timer.live{order:-1;margin-right:auto}#b-notes{order:-2}#top:has(.live) #b-notes{margin-right:4px}@media(max-width:440px){#top:has(.live) #b-share{display:none}}@media(max-width:385px){#b-share,#top:has(.live) #b-look,#b-timer.live .ring{display:none}#b-timer.live{padding:0 8px}}
   #b-tabs{display:grid}#b-tabs span{min-width:23px;height:23px;border:2px solid currentColor;border-radius:7px;font:800 12.500px/19px var(--ui);text-align:center;padding:0 3px}
   #frame,#tops,.sw-top #tops,#marks,#pile,#shelf,#sill,.sw-pile #pile,.sw-books #shelf,.sw-books #sill{display:none!important}.two{grid-template-columns:1fr}.dlg,.dlg.files{padding:24px 22px}.dlgw{max-height:calc(100dvh - 28px)}.kept{flex-wrap:wrap}
   #sheet,.sw-marks #sheet,.sw-top #sheet,.sw-pile #sheet{--side:22px;width:100%;padding:24px 22px 32px;margin-top:21vh;min-height:79%;border-radius:26px 26px 0 0}
