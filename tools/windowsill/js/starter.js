@@ -105,7 +105,7 @@ The line at the bottom of the page always says where your note is saved. Done wi
 
 ## Sharing a note
 
-Choose **Share as a link** in the ••• menu. The whole note goes inside the link, with your theme and font, so nothing is uploaded and nobody needs an account. It opens here like a note of their own, whether or not they’ve used Windowsill before. Pictures from your device stay behind, because they don’t fit in a link.
+**Share this note** in the ••• menu can save it as a file, print it, or copy it for a doc or email. It can also make a link. The whole note goes inside the link, with your theme and font, so nothing is uploaded and nobody needs an account. It opens here like a note of their own, whether or not they’ve used Windowsill before. Pictures from your device stay behind, because they don’t fit in a link.
 
 ## On a phone
 
