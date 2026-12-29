@@ -2,6 +2,7 @@
 import { EditorState, StateField, StateEffect, EditorView, ViewPlugin, Decoration, WidgetType, syntaxTree, ensureSyntaxTree, HighlightStyle, syntaxHighlighting, tags as t, EditorSelection, Prec, keymap, foldedRanges } from './vendor.js';
 import { embedDom, isImageUrl } from './embeds.js';
 import { inline, html } from './render.js';
+import { hrefOf } from './address.js';
 import { hasBelow, foldAt } from './fold.js';
 
 // ---------------------------------------------------------------- extra Markdown: ==mark==, [[note]], #tag
@@ -258,13 +259,15 @@ const codeColors = syntaxHighlighting(HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier, t.tagName], class: 'tk-k' }, { tag: [t.string, t.special(t.string), t.regexp, t.attributeValue], class: 'tk-s' }, { tag: [t.comment, t.lineComment, t.blockComment], class: 'tk-c' }, { tag: [t.number, t.bool, t.null, t.atom, t.color, t.unit], class: 'tk-n' }, { tag: [t.function(t.variableName), t.function(t.propertyName), t.definition(t.variableName), t.className, t.attributeName, t.propertyName], class: 'tk-f' },
 ]));
 
+// [text](Some note.md) opens that note, anything else that can be opened goes to a new tab
+const openHref = h => { let to = h; try { to = decodeURIComponent(h); } catch { } const n = !/^[a-z][\w+.-]*:/i.test(h) && host.findNote(to), u = !n && hrefOf(h); if (n) host.openNote(n.id); else if (u) window.open(u, '_blank', 'noopener'); };
 const clicks = EditorView.domEventHandlers({
   mousedown(e, view) {
     if (e.button) return; const a = e.target.closest?.('[data-href],[data-note],[data-tag]'); if (!a || !view.contentDOM.contains(a)) return;
     const p = view.posAtDOM(a), editing = touches(view.state, p, p + a.textContent.length) && !(e.metaKey || e.ctrlKey); if (editing) return;
     e.preventDefault();
     if (a.dataset.note) host.openNote(null, a.dataset.note); else if (a.dataset.tag) host.openTag(a.dataset.tag);
-    else { let h = a.dataset.href; if (/^www\./i.test(h)) h = 'https://' + h; if (/^(https?|mailto):/i.test(h)) window.open(h, '_blank', 'noopener'); }
+    else openHref(a.dataset.href);
     return true;
   },
 });

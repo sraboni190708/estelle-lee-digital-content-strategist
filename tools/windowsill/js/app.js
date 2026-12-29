@@ -18,6 +18,7 @@ import { merge, edits } from './merge.js';
 import { toCode, fromCode } from './code.js';
 import { toLink, fromLink, isLink, traveling } from './share.js';
 import { peeking } from './peek.js';
+import { webAddress } from './address.js';
 
 const $ = s => document.querySelector(s), MAC = /Mac|iPhone|iPad/.test(navigator.platform), FRAMED = !!window.claude, root = document.documentElement;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -234,7 +235,17 @@ const app = {
   pickPicture: () => $('#f-pic').click(),
   async addFiles(list) { for (const f of list) { if (f.size > 60e6) { toast(`${f.name} is too big to keep here`); continue; } const n = await S.addFile(f, f.name); insertBlock(view, /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(n) ? `![](${encodeURI(S.linkTo(n, cur))})` : `![[${n}]]`); } },
   async askEmbed() { let u = await ask({ title: 'Embed a link', text: 'YouTube, Spotify, SoundCloud, Vimeo, Figma, Google Docs, a picture, or any page.', ph: 'https://', ok: 'Embed', type: 'url' }); if (!u) return view.focus(); if (!/^https?:\/\//i.test(u)) u = 'https://' + u; if (!embedOf(u)) return toast('That doesn’t look like a link'); insertBlock(view, `![](${u.replace(/\)/g, '%29')})`); },
-  async askLink() { const r = view.state.selection.main, s = view.state.sliceDoc(r.from, r.to); const u = await ask({ title: 'Link to', text: 'Paste a web address, or type the name of a note.', ph: 'https:// or a note', ok: 'Link', type: 'url', list: app.noteNames().slice(0, 60).map(n => n.title) }); if (!u) return view.focus(); view.dispatch({ selection: { anchor: r.from, head: r.to } }); const n = S.find(u); if (n) insertText(view, n.title === s ? `[[${n.title}]]` : `[[${n.title}|${s}]]`); else if (/^(https?:|mailto:)/i.test(u) || /^[\w-]+(\.[\w-]+)+(\/|$|\?)/.test(u)) insertText(view, `[${s}](${/^\w+:/.test(u) ? u : 'https://' + u})`); else insertText(view, `[[${S.cleanTitle(u)}|${s}]]`); },
+  // Web addresses become ordinary links. [[ ]] is only for notes that are really here
+  async askLink() {
+    const st = view.state, m = st.selection.main, raw = st.sliceDoc(m.from, m.to), a = m.from + raw.length - raw.trimStart().length, z = Math.max(a, m.to - (raw.length - raw.trimEnd().length)), l = st.doc.lineAt(a); let r = { from: a, to: z, was: '' }, s = st.sliceDoc(a, z);
+    for (const k of l.text.matchAll(/(?<!!)\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]|(?<!!)\[([^\[\]\n]*)\]\(([^()\n]*(?:\([^()\n]*\)[^()\n]*)*)\)/g)) { const f = l.from + k.index, t = f + k[0].length; if (f <= a && t >= z) { r = { from: f, to: t, was: k[1] ?? k[4].trim().replace(/\s+"[^"]*"$/, '').replace(/^<|>$/g, '') }; s = k[1] ? k[2] || k[1] : k[3]; } } // already a link: change that one
+    let u = r.was, text = 'Paste a web address, or type the name of a note.' + (r.was ? ' Leave it empty to remove the link.' : ''), out;
+    for (;;) {
+      u = await ask({ title: 'Link to', text, value: u, ph: 'https:// or a note', ok: 'Link', type: 'url', list: app.noteNames().slice(0, 60).map(n => n.title) }); if (u == null || (!u && !r.was)) return view.focus();
+      const web = webAddress(u, true), n = !web && S.find(u), far = web || webAddress(u); if (!u) out = s; else if (n) out = n.title === s ? `[[${n.title}]]` : `[[${n.title}|${s}]]`; else if (far) out = `[${s}](${far})`; else { text = `There’s no note called “${u}”, and it doesn’t look like a web address.`; continue; } break;
+    }
+    if (view.state.sliceDoc(r.from, r.to) !== st.sliceDoc(r.from, r.to)) return view.focus(); view.dispatch({ changes: { from: r.from, to: r.to, insert: out }, selection: { anchor: r.from + out.length }, userEvent: 'input' }); view.focus();
+  },
 };
 // The selected words as an image. Everything about it lives in picture.js
 async function makePicture() { const r = view.state.selection.main, text = view.state.sliceDoc(r.from, r.to); if (!text.trim()) return toast('Select some text first'); bar.hide(); const { openPicture } = await import('./picture.js'); dialog(b => openPicture(b, { text, title: /^Untitled( \d+)?$/.test(cur.title) ? '' : cur.title, view: set.view, photo: set.view === 'own' && bg?.img, ui: shades, font: (FONTS[set.font] || FONTS.dreamy)[1], el, btn, close: closeDlg, save, toast })); }

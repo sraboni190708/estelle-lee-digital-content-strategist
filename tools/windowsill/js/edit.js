@@ -4,6 +4,7 @@ import { finder, toMatch, openFind, closeFind } from './replace.js';
 import { livePreview, extraSyntax, frontRange, picking } from './live.js';
 import { autoEmbeds } from './embeds.js';
 import { folding } from './fold.js';
+import { webAddress } from './address.js';
 import { shift, back, leave, recount, itemAt, spaced, leftAt } from './lists.js';
 
 export const P = { // icon paths, 24px grid, stroked
@@ -77,8 +78,8 @@ export function writing(app) {
   const paste = (e, view) => {
     const d = e.clipboardData; if (!d) return false; const imgs = [...d.files]; const text = d.getData('text/plain'), rich = d.getData('text/html');
     if (imgs.length && !text) { e.preventDefault(); app.addFiles(imgs); return true; }
-    const r = view.state.selection.main, url = /^\s*(https?:\/\/\S+)\s*$/.exec(text)?.[1];
-    if (url && !r.empty && !/\n/.test(view.state.sliceDoc(r.from, r.to))) { e.preventDefault(); const s = view.state.sliceDoc(r.from, r.to); insertText(view, `[${s}](${url})`); return true; }
+    const r = view.state.selection.main, url = /^\s*(https?:\/\/\S+)\s*$/.exec(text)?.[1], over = !r.empty && /^\s*\S+\s*$/.test(text) && webAddress(text, true);
+    if (over && !/\n/.test(view.state.sliceDoc(r.from, r.to))) { e.preventDefault(); const s = view.state.sliceDoc(r.from, r.to); insertText(view, `[${s}](${over})`); return true; }
     if (url && autoEmbeds(url) && !view.state.doc.lineAt(r.head).text.trim()) { e.preventDefault(); insertBlock(view, `![](${url})`); return true; }
     if (rich && !url && !app.plainPaste && /<(h\d|p|li|table|strong|b|em|i|a|blockquote|pre|span)\b/i.test(rich) && !/data-pm-slice|vscode|class="cm-/.test(rich)) { let n = syntaxTree(view.state).resolveInner(r.head, -1), code = false; for (; n; n = n.parent) if (/Code/.test(n.name)) code = true; if (code) return false; const doc = new DOMParser().parseFromString(rich, 'text/html'); doc.querySelectorAll('style,script,meta,title').forEach(x => x.remove()); const md = td.turndown(doc.body).replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); if (md) { e.preventDefault(); insertText(view, md); return true; } }
     return false;

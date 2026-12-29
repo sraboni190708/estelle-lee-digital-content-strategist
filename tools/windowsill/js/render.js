@@ -1,7 +1,8 @@
 // Markdown to clean HTML: for tables, embedded notes, copying and printing.
 import { marked, DOMPurify } from './vendor.js';
+import { hrefOf } from './address.js';
 
-marked.use({ gfm: true, breaks: true, extensions: [
+marked.use({ gfm: true, breaks: true, walkTokens(t) { if (t.type === 'link') t.href = hrefOf(t.href) || t.href; }, extensions: [
   { name: 'mark', level: 'inline', start: s => s.indexOf('=='), tokenizer(s) { const m = /^==(?=\S)([^=]+?)==/.exec(s); if (m) return { type: 'mark', raw: m[0], tokens: this.lexer.inlineTokens(m[1]) }; }, renderer(t) { return `<mark>${this.parser.parseInline(t.tokens)}</mark>`; } },
   { name: 'wiki', level: 'inline', start: s => { const i = s.search(/!?\[\[/); return i < 0 ? undefined : i; }, tokenizer(s) { const m = /^(!?)\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/.exec(s); if (m) return { type: 'wiki', raw: m[0], embed: !!m[1], to: m[2], text: m[3] || m[2] }; }, renderer(t) { const e = x => x.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); return t.embed && /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(t.to) ? `<img src="${e(t.to)}" alt="">` : `<a class="wiki" data-note="${e(t.to)}">${e(t.text)}</a>`; } },
 ] });
