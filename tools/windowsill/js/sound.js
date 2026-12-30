@@ -1,7 +1,29 @@
 // Quiet sounds made on the spot from filtered noise, so there is nothing to download.
 let ctx, out, keysOut, soft = .5;
 const rnd = (a, b) => a + Math.random() * (b - a);
-function noise(sec = 6, brown = 0) { const b = ctx.createBuffer(2, ctx.sampleRate * sec, ctx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + .02 * w) / 1.02; d[i] = l * 3.4; } else d[i] = w; } const f = Math.min(4000, d.length >> 2); for (let i = 0; i < f; i++) { const t = i / f; d[i] = d[i] * t + d[d.length - f + i] * (1 - t); } } const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = Math.max(0, sec - 4000 / ctx.sampleRate); return s; }
+// Noise without a seam. One long stretch of each kind is made once, and its end melts into its start at an even loudness.
+// Every sound then plays it twice, from two random places at two speeds, so the pair never lines up the same way again
+const LONG = 29, bed = {};
+function stretch(brown) {
+  const sr = ctx.sampleRate, N = LONG * sr, F = sr * 2, b = ctx.createBuffer(2, N, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; const next = brown ? () => (l = (l + .02 * (Math.random() * 2 - 1)) / 1.02) * 3.4 : () => Math.random() * 2 - 1; if (brown) for (let i = 0; i < 4000; i++) next(); for (let i = 0; i < N; i++) d[i] = next(); for (let i = 0; i < F; i++) { const a = i / F * Math.PI / 2; d[i] = d[i] * Math.sin(a) + next() * Math.cos(a); } }
+  return b;
+}
+function noise(brown = 0) {
+  const b = bed[brown] ||= stretch(brown), g = gain(.707), two = [1, rnd(.9, .95)].map(r => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = r; s.connect(g); return s; });
+  return { connect: n => g.connect(n), start() { two.forEach(s => s.start(0, rnd(0, LONG))); }, stop() { two.forEach(s => s.stop()); } };
+}
+// Weather doesn't keep time. `path` gives the next stretch of a wandering line, and each stretch is lined up well before the last one runs out
+const RATE = 10;
+function along(params, path) {
+  let t = ctx.currentTime + .02, id = 0;
+  const more = () => { const now = ctx.currentTime; if (t < now) t = now + .02; while (t < now + 100) { const c = path(), len = (c.length - 1) / RATE; for (const [p, f] of params) p.setValueCurveAtTime(Float32Array.from(c, f), t, len); t += len; } id = setTimeout(more, 30000); };
+  more(); return { stop() { clearTimeout(id); for (const [p] of params) p.cancelScheduledValues(ctx.currentTime); } };
+}
+// From 0 to 1 and back in its own time: a new height every `a` to `b` seconds, eased in and out
+function drift(params, a, b) { let v = rnd(.3, .7); return along(params, () => { const c = [v]; while (c.length < 90 * RATE) { const to = Math.random(), n = Math.round(rnd(a, b) * RATE), from = v; for (let i = 1; i <= n; i++) c.push(from + (to - from) * (.5 - .5 * Math.cos(Math.PI * i / n))); v = to; } return c; }); }
+// One wave after another, no two the same: each gathers, breaks and slides back, and the next is on its way before it's gone
+function surf(params) { let v = .12; return along(params, () => { const c = [v]; while (c.length < 90 * RATE) { const top = rnd(.5, 1), low = rnd(.06, .2), up = Math.round(rnd(3, 5.5) * RATE), down = Math.round(rnd(5, 9) * RATE), from = v; for (let i = 1; i <= up; i++) { const x = i / up; c.push(from + (top - from) * (.5 - .5 * Math.cos(Math.PI * Math.pow(x, 1.35)))); } for (let i = 1; i <= down; i++) { const x = i / down; c.push(low + (top - low) * (.5 + .5 * Math.cos(Math.PI * Math.pow(x, .72)))); } v = low; } return c; }); }
 const filt = (type, f, q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
 const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 function lfo(param, f, depth) { const o = ctx.createOscillator(), g = gain(depth); o.frequency.value = f; o.connect(g).connect(param); o.start(); return o; }
@@ -11,15 +33,26 @@ const chain = (...n) => { n.reduce((a, b) => (a.connect(b), b)); return n; };
 const brownHz = () => 1500 * Math.pow(.085, soft);
 const live = {};
 const MAKE = {
-  brown(bus) { const a = noise(21, 1), b = noise(17, 1), hp = filt('highpass', 28), l1 = filt('lowpass', brownHz(), .5), l2 = filt('lowpass', brownHz() * 1.4, .5), g = gain(.95), g2 = gain(.45); chain(a, hp, l1, l2, g, bus); chain(b, g2, hp); a.start(); b.start(); const parts = [a, b, lfo(g.gain, .037, .05)]; parts.tune = () => { l1.frequency.setTargetAtTime(brownHz(), ctx.currentTime, .15); l2.frequency.setTargetAtTime(brownHz() * 1.4, ctx.currentTime, .15); g.gain.setTargetAtTime(.75 + soft * .55, ctx.currentTime, .15); }; parts.tune(); return parts; },
-  deep(bus) { const a = noise(13, 1), l = filt('lowpass', 210, .8), g = gain(.7); chain(a, l, g, bus); a.start(); let on = true; const go = () => { if (!on) return; let t = ctx.currentTime + .05; const n = 2 + (Math.random() * 5 | 0), p = ctx.createStereoPanner(); p.pan.value = rnd(-.7, .7); p.connect(bus); for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), v = gain(0), f = rnd(260, 620); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + .09); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.03, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .11); chain(o, v, p); o.start(t); o.stop(t + .13); t += rnd(.06, .2); } setTimeout(go, rnd(2500, 8000)); }; setTimeout(go, 1200); return [a, lfo(l.frequency, .05, 70), lfo(g.gain, .08, .16), { stop() { on = false; } }]; },
-  hum(bus) { const a = noise(11, 1); chain(a, filt('lowpass', 170), gain(.38), bus); a.start(); return [a, ...[55, 82.6, 110.3, 164.5].map((f, i) => { const o = ctx.createOscillator(), g = gain([.085, .05, .032, .014][i]); o.type = 'sine'; o.frequency.value = f; chain(o, g, bus); o.start(); const l = lfo(g.gain, .05 + i * .023, [.03, .02, .016, .008][i]); return { stop() { o.stop(); l.stop(); } }; })]; },
-  rain(bus) { const a = noise(6), b = noise(7, 1), h = filt('highpass', 900), l = filt('lowpass', 6500), g = gain(.075); chain(a, h, l, g, bus); chain(b, filt('lowpass', 420), gain(.3), bus); a.start(); b.start(); const t = drip(bus, 1500, 3200, .02, 60, 260); return [a, b, t]; },
-  waves(bus) { const a = noise(8), g = gain(.09), l = filt('lowpass', 900), b = noise(8, 1), g2 = gain(.22); chain(a, l, g, bus); chain(b, filt('lowpass', 260), g2, bus); a.start(); b.start(); return [a, b, lfo(g.gain, .085, .075), lfo(l.frequency, .085, 560), lfo(g2.gain, .061, .1)]; },
-  wind(bus) { const a = noise(8, 1), f = filt('bandpass', 380, .55), g = gain(.42); chain(a, f, g, bus); a.start(); return [a, lfo(f.frequency, .07, 170), lfo(g.gain, .11, .2), lfo(g.gain, .043, .12)]; },
-  fire(bus) { const a = noise(7, 1), g = gain(.34); chain(a, filt('lowpass', 300), g, bus); a.start(); return [a, lfo(g.gain, .3, .07), crackle(bus)]; },
+  brown(bus) { const a = noise(1), b = noise(1), hp = filt('highpass', 28), l1 = filt('lowpass', brownHz(), .5), l2 = filt('lowpass', brownHz() * 1.4, .5), g = gain(.95), g2 = gain(.45); chain(a, hp, l1, l2, g, bus); chain(b, g2, hp); a.start(); b.start(); const parts = [a, b]; parts.tune = () => { l1.frequency.setTargetAtTime(brownHz(), ctx.currentTime, .15); l2.frequency.setTargetAtTime(brownHz() * 1.4, ctx.currentTime, .15); g.gain.setTargetAtTime(.75 + soft * .55, ctx.currentTime, .15); }; parts.tune(); return parts; },
+  deep(bus) { const a = noise(1), l = filt('lowpass', 210, .8), g = gain(.7); chain(a, l, g, bus); a.start(); let on = true; const go = () => { if (!on) return; let t = ctx.currentTime + .05; const n = 2 + (Math.random() * 5 | 0), p = ctx.createStereoPanner(); p.pan.value = rnd(-.7, .7); p.connect(bus); for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), v = gain(0), f = rnd(260, 620); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2.1, t + .09); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(.03, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .11); chain(o, v, p); o.start(t); o.stop(t + .13); t += rnd(.06, .2); } setTimeout(go, rnd(2500, 8000)); }; setTimeout(go, 1200); return [a, drift([[l.frequency, x => 140 + x * 140], [g.gain, x => .5 + x * .36]], 5, 12), { stop() { on = false; } }]; },
+  hum(bus) { const a = noise(1); chain(a, filt('lowpass', 170), gain(.38), bus); a.start(); return [a, ...[55, 82.6, 110.3, 164.5].map((f, i) => { const o = ctx.createOscillator(), g = gain([.085, .05, .032, .014][i]); o.type = 'sine'; o.frequency.value = f; chain(o, g, bus); o.start(); const l = lfo(g.gain, .05 + i * .023, [.03, .02, .016, .008][i]); return { stop() { o.stop(); l.stop(); } }; })]; },
+  rain(bus) {
+    const a = noise(), b = noise(1), g = gain(.075), l = filt('lowpass', 6500), low = gain(.3); chain(a, filt('highpass', 900), l, g, bus); chain(b, filt('lowpass', 420), low, bus); a.start(); b.start();
+    return [a, b, drift([[g.gain, x => .064 + x * .022], [l.frequency, x => 5600 + x * 1800]], 6, 14), drift([[low.gain, x => .24 + x * .12]], 7, 16), drip(bus, 1500, 3200, .02, 60, 260)];
+  },
+  waves(bus) {
+    const deep = noise(1), swell = gain(.2), parts = [deep, drift([[swell.gain, x => .13 + x * .15]], 6, 13)]; chain(deep, filt('lowpass', 260), swell, bus); deep.start();
+    // two stretches of shore, a little apart, so one is still sliding back while the other comes in
+    for (const side of [-.3, .3]) { const a = noise(), l = filt('lowpass', 500), g = gain(0), hiss = gain(0), p = ctx.createStereoPanner(); p.pan.value = side; p.connect(bus); chain(a, l, g, p); chain(a, filt('highpass', 2600), filt('lowpass', 7000), hiss, p); a.start(); parts.push(a, surf([[g.gain, x => .02 + x * .1], [l.frequency, x => 360 + x * x * 1250], [hiss.gain, x => x * x * x * .016]])); }
+    return parts;
+  },
+  wind(bus) {
+    const a = noise(1), b = noise(1), f = filt('bandpass', 380, .55), g = gain(.42), f2 = filt('bandpass', 760, 1.1), g2 = gain(.1); chain(a, f, g, bus); chain(b, f2, g2, bus); a.start(); b.start();
+    return [a, b, drift([[f.frequency, x => 260 + x * 250], [g.gain, x => .27 + x * .33]], 4, 10), drift([[f2.frequency, x => 600 + x * 380], [g2.gain, x => .04 + x * x * .3]], 5, 13)];
+  },
+  fire(bus) { const a = noise(1), g = gain(.34); chain(a, filt('lowpass', 300), g, bus); a.start(); return [a, drift([[g.gain, x => .27 + x * .14]], .7, 2.4), crackle(bus)]; },
   crickets(bus) {
-    const a = noise(7, 1), dry = gain(1.25), wet = gain(.95), room = ctx.createConvolver(), srcs = []; let on = true;
+    const a = noise(1), dry = gain(1.25), wet = gain(.95), room = ctx.createConvolver(), srcs = []; let on = true;
     chain(a, filt('lowpass', 320), gain(.11), bus); a.start(); room.buffer = leaves(); chain(dry, filt('lowpass', 8500), bus); chain(room, filt('lowpass', 5200), wet, bus);
     // a few close by, and a whole field of them further off; two loops of different lengths, so it never quite repeats
     const near = [{ f: 4380, n: 4, rate: 29, per: .39, pan: -.55, v: .05 }, { f: 4690, n: 3, rate: 31, per: .47, pan: .62, v: .026 }, { f: 3080, n: 8, rate: 43, per: .68, pan: .2, v: .022 }];
@@ -28,7 +61,7 @@ const MAKE = {
     put(31, near, 1, .5); put(19, far, 1, 1);
     return [a, { stop() { on = false; srcs.forEach(s => s.stop()); } }];
   },
-  birds(bus) { const a = noise(8, 1), f = filt('bandpass', 420, .5); chain(a, f, gain(.24), bus); a.start(); let on = true; const go = () => { if (!on) return; const p = ctx.createStereoPanner(); p.pan.value = rnd(-.8, .8); p.connect(bus); let t = ctx.currentTime + .05; const base = rnd(2300, 3900), n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), g = gain(0), d = rnd(.06, .14); o.frequency.setValueAtTime(base * rnd(.92, 1.1), t); o.frequency.exponentialRampToValueAtTime(base * rnd(1.05, 1.35), t + d * .5); o.frequency.exponentialRampToValueAtTime(base * rnd(.85, 1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + d * .3); g.gain.linearRampToValueAtTime(0, t + d); chain(o, g, p); o.start(t); o.stop(t + d + .02); t += d + rnd(.03, .16); } setTimeout(go, rnd(1800, 6500)); }; setTimeout(go, 900); return [a, lfo(f.frequency, .06, 140), { stop() { on = false; } }]; },
+  birds(bus) { const a = noise(1), f = filt('bandpass', 420, .5), air = gain(.24); chain(a, f, air, bus); a.start(); let on = true; const go = () => { if (!on) return; const p = ctx.createStereoPanner(); p.pan.value = rnd(-.8, .8); p.connect(bus); let t = ctx.currentTime + .05; const base = rnd(2300, 3900), n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), g = gain(0), d = rnd(.06, .14); o.frequency.setValueAtTime(base * rnd(.92, 1.1), t); o.frequency.exponentialRampToValueAtTime(base * rnd(1.05, 1.35), t + d * .5); o.frequency.exponentialRampToValueAtTime(base * rnd(.85, 1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + d * .3); g.gain.linearRampToValueAtTime(0, t + d); chain(o, g, p); o.start(t); o.stop(t + d + .02); t += d + rnd(.03, .16); } setTimeout(go, rnd(1800, 6500)); }; setTimeout(go, 900); return [a, drift([[f.frequency, x => 330 + x * 180], [air.gain, x => .19 + x * .1]], 5, 12), { stop() { on = false; } }]; },
 };
 // A cricket is a wing scraped over a comb: quick rounded pulses that sag a little in pitch, a few to a chirp, on a steady beat.
 // n pulses per chirp, `rate` pulses a second, one chirp every `per` seconds; n: 0 is one long trill.
@@ -47,7 +80,7 @@ async function chorus(sec, list, on) {
 // open air with grass and leaves in it: a short soft scatter, not a hall
 function leaves() { const n = Math.round(ctx.sampleRate * .42), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 6.5) * Math.min(1, i / 300); } return b; }
 function drip(bus, lo, hi, v, a, b) { let on = true; const go = () => { if (!on) return; const o = ctx.createOscillator(), g = gain(0), p = ctx.createStereoPanner(), t = ctx.currentTime + .02; p.pan.value = rnd(-.9, .9); o.frequency.setValueAtTime(rnd(lo, hi), t); o.frequency.exponentialRampToValueAtTime(lo * .6, t + .05); g.gain.setValueAtTime(rnd(.2, 1) * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .06); chain(o, g, p, bus); o.start(t); o.stop(t + .08); setTimeout(go, rnd(a, b)); }; go(); return { stop() { on = false; } }; }
-function crackle(bus) { let on = true; const go = () => { if (!on) return; const s = noise(.05), g = gain(0), t = ctx.currentTime + .02; g.gain.setValueAtTime(rnd(.03, .2), t); g.gain.exponentialRampToValueAtTime(.0001, t + rnd(.008, .04)); s.loop = false; chain(s, filt('bandpass', rnd(900, 4200), 1.4), g, bus); s.start(t); setTimeout(go, Math.random() < .3 ? rnd(20, 80) : rnd(120, 900)); }; go(); return { stop() { on = false; } }; }
+function crackle(bus) { let on = true; const go = () => { if (!on) return; const s = hiss(), g = gain(0), t = ctx.currentTime + .02; g.gain.setValueAtTime(rnd(.03, .2), t); g.gain.exponentialRampToValueAtTime(.0001, t + rnd(.008, .04)); chain(s, filt('bandpass', rnd(900, 4200), 1.4), g, bus); s.start(t, rnd(0, .3)); s.stop(t + .09); setTimeout(go, Math.random() < .3 ? rnd(20, 80) : rnd(120, 900)); }; go(); return { stop() { on = false; } }; }
 
 export const SOUNDS = { brown: 'Brown noise', rain: 'Rain', waves: 'Waves', wind: 'Soft wind', fire: 'Fireplace', crickets: 'Crickets', birds: 'Birdsong', deep: 'Under water', hum: 'Starship hum' };
 function ready() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); const c = ctx.createDynamicsCompressor(); c.threshold.value = -9; c.ratio.value = 6; c.connect(ctx.destination); out = gain(.6); out.connect(c); keysOut = gain(.5); keysOut.connect(c); } if (ctx.state === 'suspended') ctx.resume(); }
