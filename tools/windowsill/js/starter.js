@@ -17,7 +17,7 @@ export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a cha
 - [ ] Check this box
 - [ ] Select **these words** and pick a format
 - [ ] Click into the table below and change a cell
-- [ ] Change the theme with the little landscape button, up top
+- [ ] Change the theme with the little window button, bottom right
 
 ## Writing
 
@@ -74,7 +74,7 @@ ${T}
 
 ## Make it yours
 
-The landscape button, up top, opens your settings.
+The window button, bottom right, has everything about how this place looks, sounds and works. A ring around it counts down while the focus timer runs. Right click it, or hold it on a phone, to stop the sounds or the timer in a hurry.
 
 - **Theme:** every theme comes with its own window, bullets, dividers and sound. You can switch the window off, change the colors, use your own photo, or write on dots or a grid.
 - **Page:** the font, the text size, and how your open notes look.
@@ -104,7 +104,7 @@ The line at the bottom of the page always says where your note is saved. Done wi
 
 ## Sharing a note
 
-The share button at the top (in the ••• menu on small phones) can send this note as a link, save it as a file, print it, or copy it for a doc or email. With a link, the whole note goes inside it, with your theme and font, so nothing is uploaded and nobody needs an account. It opens here like a note of their own, whether or not they’ve used Windowsill before. Pictures from your device stay behind, because they don’t fit in a link.
+The share button at the top can send this note as a link, save it as a file, print it, or copy it for a doc or email. With a link, the whole note goes inside it, with your theme and font, so nothing is uploaded and nobody needs an account. It opens here like a note of their own, whether or not they’ve used Windowsill before. Pictures from your device stay behind, because they don’t fit in a link.
 
 ## On a phone
 
