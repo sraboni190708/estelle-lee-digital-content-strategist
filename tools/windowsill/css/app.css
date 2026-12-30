@@ -60,14 +60,14 @@ body.typing #top{opacity:.28}.typing #heads:not(.open):not(:hover),.quiet #heads
 
 /* bookmarks: ribbons tucked under the edge of the page */
 #marks{position:sticky;top:30px;height:0;width:0;align-self:flex-end;z-index:2}
-#marks>div{position:absolute;left:64px;top:0;width:var(--room);max-height:calc(100dvh - 170px);overflow:hidden auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:4px 14px 18px 0}#marks>div::-webkit-scrollbar{display:none}body:not(.sw-marks) #marks{display:none}
-#marks .tab{height:38px;max-width:min(176px,calc(var(--room) - 22px));background:var(--c);color:var(--sheet);border-radius:0 13px 13px 0;box-shadow:inset 9px 0 9px -8px rgba(0,0,0,.42),0 3px 10px -2px rgba(20,10,30,.28);transition:padding .18s,max-width .18s;padding-left:0}
+#marks>div{position:absolute;left:64px;top:0;width:calc(var(--room) - var(--gut,0px));max-height:calc(100dvh - 170px);overflow:hidden auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:4px 14px 18px 0}#marks>div::-webkit-scrollbar{display:none}body:not(.sw-marks) #marks{display:none}
+#marks .tab{height:38px;max-width:min(176px,calc(var(--room) - var(--gut,0px) - 22px));background:var(--c);color:var(--sheet);border-radius:0 13px 13px 0;box-shadow:inset 9px 0 9px -8px rgba(0,0,0,.42),0 3px 10px -2px rgba(20,10,30,.28);transition:padding .18s,max-width .18s;padding-left:0}
 #marks .tab>button:first-child{height:38px;padding:0 15px 0 14px;font-weight:700;font-size:13.500px;overflow:hidden;display:flex;align-items:center;border-radius:0 13px 13px 0}
 #marks .tab:hover{padding-left:7px}#marks .x{width:0;height:26px;overflow:hidden;opacity:0;transition:width .15s,opacity .15s}#marks .tab:hover .x,#marks .x:focus-visible{width:26px;opacity:.9;margin-right:7px}#marks .tab:hover>button:first-child{padding-right:6px}#marks .x:hover{background:rgba(0,0,0,.16)}
 #marks .tab.on{background:var(--sheet);color:var(--ink);box-shadow:4px 3px 12px -2px rgba(20,10,30,.24)}#marks .tab.on>button:first-child{padding-left:12px}#marks .tab.on .x:hover{background:var(--soft)}
 /* on a dark page the open one is outlined in its own colour, or it would sink into the page */
 .dark #marks .tab.on{box-shadow:inset 0 2px var(--c),inset 0 -2px var(--c),inset -2px 0 var(--c)}.dark #tops .tab.on{box-shadow:inset 0 2px var(--c),inset 2px 0 var(--c),inset -2px 0 var(--c)}
-.mini.sw-marks #marks .tab{width:32px;max-width:32px}.mini.sw-marks #marks .tab span,.mini.sw-marks #marks .x{display:none}.mini.sw-marks #marks .tab>button:first-child{width:32px;padding:0;justify-content:center}.mini.sw-marks #marks .tab>button:first-child::after{content:attr(data-i)}.mini.sw-marks #marks .tab:hover{padding-left:0}
+.slim.sw-marks #marks .tab{width:32px;max-width:32px}.slim.sw-marks #marks .tab span,.slim.sw-marks #marks .x{display:none}.slim.sw-marks #marks .tab>button:first-child{width:32px;padding:0;justify-content:center}.slim.sw-marks #marks .tab>button:first-child::after{content:attr(data-i)}.slim.sw-marks #marks .tab:hover{padding-left:0}
 .sw-marks #sheet{width:min(100% - 84px,calc(var(--measure) + 128px))}
 
 /* paper pile: the other pages peek out from behind this one */
@@ -339,7 +339,7 @@ a.fbtn{color:inherit;text-decoration:none}.fbtn+.fbtn{margin-top:10px}.two .fbtn
   .tbar{height:auto}.tbar button{padding:10px 12px}.cm-lang button{padding:8px 12px;margin-block:-6px}
   .cell,.prop input,.pal>input,.look input,.look select,.cm-search input,.dlg input{font-size:max(16px,1em)}.prop input{height:42px}
   .sw-tabs #tabs .tab:not(.new){height:42px;border-radius:21px}.sw-tabs #tabs .x{width:36px;height:36px;margin-right:3px}
-  #marks .tab{height:42px}#marks .tab>button:first-child{height:42px}body:not(.mini) #marks .tab.on .x{width:36px;height:36px;opacity:.75;margin-right:3px}#marks .tab.on>button:first-child{padding-right:4px}
+  #marks .tab{height:42px}#marks .tab>button:first-child{height:42px}body:not(.slim) #marks .tab.on .x{width:36px;height:36px;opacity:.75;margin-right:3px}#marks .tab.on>button:first-child{padding-right:4px}
   #tops .tab.on .x{width:32px;height:32px;opacity:.75;margin-right:3px}#tops .tab.on>button:first-child{padding-right:4px}
   :is(#marks,#tops) .tab:not(.on) .x{display:none}#tops .tab{height:36px}
   #pile .x{width:36px;height:36px;margin:2px 10px 0 0;opacity:.65}#shelf .tab.on .x{opacity:1;pointer-events:auto;width:32px;height:32px;margin-left:-16px;top:-18px}
@@ -390,3 +390,10 @@ a.fbtn{color:inherit;text-decoration:none}.fbtn+.fbtn{margin-top:10px}.two .fbtn
 .look:has(>.in){flex-direction:column}.look>.segs{order:2;padding:8px 10px 10px;border-top:1.5px solid var(--line)}
 @media(min-width:721px){.pop.look{left:auto!important;top:auto!important;right:calc(24px + var(--sar,0px));bottom:calc(94px + var(--sab,0px));max-height:calc(100dvh - 118px)!important}.sw-books .pop.look{bottom:calc(110px + var(--sab,0px));max-height:calc(100dvh - 134px)!important}}
 @media(max-width:720px){.look>.in{padding-bottom:22px}.look>.segs{padding:8px 10px calc(10px + var(--sab,0px))}.pop.look{padding-bottom:0!important}}
+/* the column on a computer: one button for each place, in the margin beside the page */
+#rail{display:none;position:fixed;z-index:19;right:calc(10px + var(--sar,0px));top:0;bottom:0;margin-block:auto;height:fit-content;flex-direction:column;gap:3px;padding:5px;border-radius:21px;background:var(--sheet);color:var(--muted);box-shadow:var(--lift);transition:opacity .4s}.railed{--gut:60px}.railed #rail{display:flex}.railed #b-look{display:none}
+#rail button{position:relative;width:40px;height:40px;border-radius:16px;display:grid;place-items:center;transition:background .15s,color .15s}#rail button>*{grid-area:1/1}#rail .i{width:21px;height:21px}#rail button:hover{background:var(--soft);color:var(--accent)}#rail button:active .i{transform:scale(.93)}#rail button[aria-expanded=true]{background:var(--accent);color:var(--sheet)}#rail button:focus-visible{outline:2.500px solid var(--accent);outline-offset:2px}#rail .on{color:var(--accent)}
+#rail em{position:absolute;right:calc(100% + 14px);top:50%;white-space:nowrap;font:700 13.500px/1 var(--ui);font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--sheet);border-radius:11px;padding:9px 12px;box-shadow:var(--lift);opacity:0;transform:translate(5px,-50%);transition:opacity .14s,transform .14s;pointer-events:none}@media(hover:hover){#rail button:hover em{opacity:1;transform:translate(0,-50%)}}#rail button:focus-visible em{opacity:1;transform:translate(0,-50%)}#rail:has([aria-expanded=true]) em{opacity:0!important}
+#rail .ring{width:34px;height:34px;fill:none}#rail .ring circle{stroke:currentColor;stroke-width:3;stroke-linecap:round}#rail .ring circle:first-child{opacity:.22}#rail b{font:700 13px/1 var(--ui);font-variant-numeric:tabular-nums}#rail button:has(.ring){color:var(--accent)}#rail button:has(.ring)[aria-expanded=true]{color:var(--sheet)}#rail .paused :is(.ring,b){opacity:.6}#rail .rest{color:var(--muted)}
+.typing #rail{opacity:.4}body.quiet #rail{opacity:0}#rail:hover,#rail:focus-within,#rail:has([aria-expanded=true]){opacity:1!important}@media(pointer:coarse){body.quiet #rail{opacity:.3}}
+.railed .pop.look{right:calc(70px + var(--sar,0px));top:0!important;bottom:0;margin-block:auto;height:fit-content;max-height:calc(100dvh - 36px)!important}.railed .look>.segs{display:none}

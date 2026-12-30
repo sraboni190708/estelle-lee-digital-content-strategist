@@ -17,7 +17,7 @@ export const GUIDE = { title: 'Welcome to your windowsill', body: `Pull up a cha
 - [ ] Check this box
 - [ ] Select **these words** and pick a format
 - [ ] Click into the table below and change a cell
-- [ ] Change the theme with the little window button, bottom right
+- [ ] Change the theme. On a computer that’s the landscape button on the right, on a phone it’s behind the window button in the corner
 
 ## Writing
 
@@ -74,7 +74,7 @@ ${T}
 
 ## Make it yours
 
-The window button, bottom right, has everything about how this place looks, sounds and works. A ring around it counts down while the focus timer runs. Right click it, or hold it on a phone, to stop the sounds or the timer in a hurry.
+The buttons down the right side have everything about how this place looks, sounds and works. On a phone, or in a narrow window, they’re all behind the round window button in the corner. While the focus timer runs, a ring counts down there. To stop the sounds or the timer in a hurry, right click **Sound** or **Focus**, or hold the window button on a phone.
 
 - **Theme:** every theme comes with its own window, bullets, dividers and sound. You can switch the window off, change the colors, use your own photo, or write on dots or a grid.
 - **Page:** the font, the text size, and how your open notes look.
