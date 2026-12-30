@@ -69,7 +69,7 @@ ${T}
 
 - **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. Going to today from another day’s note swaps it in, so old days don’t pile up. You can choose their folder and a note to start from under **Daily**.
 - **Inbox:** press **${C} ${MAC ? '⇧' : 'Shift'} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
-- **Save a link:** press **${A} L** or **${C} ${MAC ? '⇧' : 'Shift'} L** and paste one or more links. The whole page becomes a note in your Clippings folder, and videos go to Videos. Choose other folders for any kind of link, or any website, in settings under **Extras**. For video transcripts, and a button that saves whatever page you’re on, add the **Windowsill clipper** to your browser from the same place.
+- **Save a link:** press **${C} ${MAC ? '⇧' : 'Shift'} L** and paste one or more links. The whole page becomes a note in your Clippings folder, and videos go to Videos. Choose other folders for any kind of link, or any website, in settings under **Extras**. For video transcripts, and a button that saves whatever page you’re on, add the **Windowsill clipper** to your browser from the same place.
 - **Focus:** there’s a timer, **Dim other text**, which leaves only the paragraph or line you’re on at full strength, and an “only forward” mode for messy first drafts.
 
 ## Make it yours
@@ -78,7 +78,7 @@ The buttons down the right side have everything about how this place looks, soun
 
 - **Theme:** every theme comes with its own window, bullets, dividers and sound. You can switch the window off, change the colors, use your own photo, or write on dots or a grid.
 - **Page:** the font, the text size, and how your open notes look.
-- **Sound:** rain, waves, brown noise and more, mixed the way you like, and keyboard sounds from creamy to typewriter.
+- **Sound:** rain, waves, brown noise and more, mixed the way you like. The tile with a little window is your theme’s own sound, and every theme remembers how loud you set it. There are keyboard sounds too, from creamy to typewriter.
 - **Extras:** folders for the links you save, and a few things that start switched off:
     - **Templates** puts your own notes in the \`/\` menu.
     - **Word goals** gives any note a target and a quiet progress bar.
@@ -120,7 +120,7 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | Start a new note | ${A} N |
 | Open today’s note | ${C} ${MAC ? '⇧' : 'Shift'} D |
 | Drop a line in your inbox | ${C} ${MAC ? '⇧' : 'Shift'} I |
-| Save a link | ${A} L |
+| Save a link | ${C} ${MAC ? '⇧' : 'Shift'} L |
 | Close this note (it stays in your notes) | ${A} W |
 | Bold or italic | ${C} B or ${C} I |
 | Link the selected words | ${C} K |
@@ -130,7 +130,7 @@ Swipe right for your notes and left for the ones you have open. Add this page to
 | Check off a to-do | ${C} Enter |
 
 > [!tip] A shortcut does nothing?
-> Another extension may be using the same keys. The password manager Bitwarden takes ${C} ${MAC ? '⇧' : 'Shift'} L, for example. Open your browser’s extensions page, choose **Keyboard shortcuts**, then change or remove that one.
+> Another extension may be using the same keys. The password manager Bitwarden takes ${C} ${MAC ? '⇧' : 'Shift'} L, for example. Open your browser’s extensions page, choose **Keyboard shortcuts**, then change or remove that one. For saving a link, **${A} L** works as well.
 
 That’s everything. Now make a mess of this page.
 ` };
