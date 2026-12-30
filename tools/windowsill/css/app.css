@@ -153,6 +153,7 @@ body.noview #sheet{margin-top:0;box-shadow:none;border-radius:0;background:none}
 .cm-editor .cm-line.cm-lic{padding-left:calc((var(--d) + 1)*1.55em)}
 .cm-num,.cm-bullet,.cm-check{display:inline-block;width:1.55em;text-indent:0}
 .cm-num{color:var(--accent);font-variant-numeric:tabular-nums;min-width:1.55em;width:auto}
+.cm-bare{position:relative}.cm-bare::after{content:" ";white-space:pre}.cm-start{position:absolute;right:0;word-spacing:0}.ruled .cm-start{right:-7px}.ruled .cm-bare::after{content:"";margin-left:-.097em}
 .cm-bullet::before{content:"";display:inline-block;width:.36em;height:.36em;border-radius:50%;background:var(--accent);vertical-align:.2em;margin-left:.3em}
 .cm-bullet.b1::before{border-radius:.09em;transform:rotate(45deg) scale(.88)}.cm-bullet.b2::before{width:.5em;height:.13em;border-radius:1em;vertical-align:.3em}
 /* The box is drawn by the input but the whole area around it takes the tap: the input itself must not, or the browser undoes the tick */

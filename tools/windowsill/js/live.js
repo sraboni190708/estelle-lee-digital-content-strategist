@@ -70,8 +70,16 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 // ---------------------------------------------------------------- small widgets
-class Bullet extends WidgetType { constructor(d) { super(); this.d = d; } eq(o) { return o.d === this.d; } toDOM() { return el('span', 'cm-bullet b' + this.d % 3); } ignoreEvent() { return false; } }
+// After a bullet or checkbox with nothing written yet, the cursor waits where the words will start, as tall as they'll be
+const pen = document.createElement('canvas').getContext('2d');
+const wordStart = (dom, pos) => {
+  const l = pos > 0 && dom.closest('.cm-line'); if (!l) return null; const s = getComputedStyle(l), lh = parseFloat(s.lineHeight); if (!lh) return null;
+  pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const m = pen.measureText('x'), h = Math.round(m.fontBoundingBoxAscent) + Math.round(m.fontBoundingBoxDescent); if (!h) return null;
+  const x = dom.getBoundingClientRect().right + parseFloat(getComputedStyle(dom).marginRight || 0), top = l.getBoundingClientRect().top + parseFloat(s.paddingTop) + (lh - h) / 2; return { left: x, right: x, top, bottom: top + h };
+};
+class Bullet extends WidgetType { constructor(d) { super(); this.d = d; } eq(o) { return o.d === this.d; } toDOM() { return el('span', 'cm-bullet b' + this.d % 3); } ignoreEvent() { return false; } coordsAt(dom, pos) { return wordStart(dom, pos); } }
 class Check extends WidgetType {
+  coordsAt(dom, pos) { return wordStart(dom, pos); }
   constructor(on) { super(); this.on = on; } eq(o) { return o.on === this.on; }
   toDOM(view) { const w = el('span', 'cm-check'), b = el('input'); b.type = 'checkbox'; b.checked = this.on; b.setAttribute('aria-label', 'Done'); b.tabIndex = -1; w.append(b); w.onmousedown = e => e.preventDefault(); w.onclick = e => { e.preventDefault(); const l = view.state.doc.lineAt(view.posAtDOM(w)), m = /\[([ xX])\]/.exec(l.text); if (m) view.dispatch({ changes: { from: l.from + m.index + 1, to: l.from + m.index + 2, insert: m[1] === ' ' ? 'x' : ' ' }, userEvent: 'input' }); }; return w; }
   updateDOM(d) { d.firstChild.checked = this.on; return true; } ignoreEvent() { return true; }
@@ -237,7 +245,8 @@ function inlineDeco(view) {
       const num = item.parent.name === 'OrderedList', sp = /^\s*/.exec(doc.sliceString(n.to, l.to))[0].length, task = item.getChild('Task'), tm = task && task.getChild('TaskMarker');
       line(l.from, L('cm-li' + (tm && /x/i.test(doc.sliceString(tm.from, tm.to)) ? ' cm-done' : ''), `--d:${d}`));
       const ws = l.text.search(/\S/); if (ws > 0 && !pre.includes('>')) { out.push(hide.range(l.from, l.from + ws)); atom.push(hide.range(l.from, l.from + ws)); }
-      if (num) out.push(M('cm-num').range(n.from, n.to + sp > n.to ? n.to + sp : n.to));
+      const bare = num && sp && n.to + sp >= l.to; // nothing written yet: the space after the number sits where the words will start, so the cursor waits there
+      if (num) { out.push(M('cm-num' + (bare ? ' cm-bare' : '')).range(n.from, n.to + sp > n.to ? n.to + sp : n.to)); if (bare) out.push(M('cm-start').range(n.to, n.to + sp)); }
       else if (tm) { const e = tm.to + (doc.sliceString(tm.to, tm.to + 1) === ' ' ? 1 : 0); const dc = Decoration.replace({ widget: new Check(/x/i.test(doc.sliceString(tm.from, tm.to))) }).range(n.from, e); out.push(dc); atom.push(dc); }
       else if (sp) { const dc = Decoration.replace({ widget: new Bullet(d) }).range(n.from, n.to + 1); out.push(dc); atom.push(dc); }
       return;
