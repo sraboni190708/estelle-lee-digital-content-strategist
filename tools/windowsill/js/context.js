@@ -2,6 +2,7 @@
 import { syntaxTree } from './vendor.js';
 import { gaps } from './lists.js';
 import { hrefOf } from './address.js';
+import { isVideo } from './clip.js';
 import { hasBelow, foldAt, toggleFold } from './fold.js';
 import { BLOCKS, blockAt, setBlock, toggle, isOn, insertText } from './edit.js';
 
@@ -38,7 +39,7 @@ export function pageMenu(e, view, app) {
     return [{ row: [['<b>B</b>', 'Bold', '**'], ['<i>i</i>', 'Italic', '*'], ['<s>S</s>', 'Strikethrough', '~~'], [app.svg('hl'), 'Highlight', '=='], [app.svg('code'), 'Code', '`']].map(([h, n, m]) => [h, n, () => toggle(m)(view), isOn(s, m)]).concat([[app.svg('link'), 'Link', () => app.askLink()]]) }, '-', ...clip(true), '-', turn, gap(r.from) || gap(r.to), app.picture() && ['M4 5h16v14H4zM4 16l4.500-4.500 3.500 3.500 2.500-2.500L20 17M15.500 9v.1', 'Turn it into a picture', app.makePicture], !/\n/.test(text.trim()) && one.length < 60 && ['find', `Find “${one.length > 18 ? one.slice(0, 17).trim() + '…' : one}”`, () => app.find()], ['note', 'Move it to a new note', () => app.extract()]];
   }
   const a = e.target.closest?.('[data-href],[data-note],[data-tag]'), out = [];
-  if (a?.dataset.href) { const h = hrefOf(a.dataset.href); if (h) out.push(['link', 'Open the link', () => open(h, '_blank', 'noopener')], ['copy', 'Copy the link', () => navigator.clipboard.writeText(h).then(() => app.toast('Link copied'))], '-'); }
+  if (a?.dataset.href) { const h = hrefOf(a.dataset.href); if (h) out.push(['link', 'Open the link', () => open(h, '_blank', 'noopener')], ['copy', 'Copy the link', () => navigator.clipboard.writeText(h).then(() => app.toast('Link copied'))], /^https?:/.test(h) && ['clip', isVideo(h) ? 'Save this video as a note' : 'Save this page as a note', () => app.saveLink(h)], '-'); }
   else if (a?.dataset.note) out.push(['note', 'Open “' + (a.dataset.note.length > 20 ? a.dataset.note.slice(0, 19) + '…' : a.dataset.note) + '”', () => app.follow(a.dataset.note)], '-'); else if (a?.dataset.tag) out.push(['tag', 'See everything tagged ' + a.dataset.tag, () => app.tagged(a.dataset.tag)], '-');
   const l = s.doc.lineAt(r.head), box = /^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/.exec(l.text); if (box) out.push(['todo', box[2] === ' ' ? 'Check it off' : 'Uncheck it', () => { view.dispatch({ changes: { from: l.from + box[1].length, to: l.from + box[1].length + 1, insert: box[2] === ' ' ? 'x' : ' ' } }); }], '-');
   const shut = foldAt(s, l); if (shut || (/^ {0,3}#{1,6}[ \t]/.test(l.text) && hasBelow(s.doc, l))) out.push([shut ? 'M9 6l6 6-6 6' : 'M6 9l6 6 6-6', shut ? 'Show this section' : 'Tuck this section away', () => toggleFold(view, view.state.doc.lineAt(l.from))], '-');

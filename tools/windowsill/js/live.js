@@ -164,7 +164,7 @@ export function parseFront(text) {
   for (const l of text.split('\n').slice(1, -1)) { const li = /^\s*-\s+(.*)$/.exec(l), kv = /^([^\s:#][^:]*):\s?(.*)$/.exec(l); if (kv) { cur = { k: kv[1].trim(), v: kv[2].trim(), list: false }; if (/^\[.*\]$/.test(cur.v)) { cur.list = true; cur.v = cur.v.slice(1, -1).split(',').map(s => unq(s)).filter(Boolean).join(', '); } else cur.v = unq(cur.v); out.push(cur); } else if (li && cur) { cur.list = true; cur.v = (cur.v ? cur.v + ', ' : '') + unq(li[1]); } else if (l.trim() && !/^\s*#/.test(l)) return null; }
   return out;
 }
-const unq = s => { s = s.trim(); return /^(".*"|'.*')$/.test(s) ? s.slice(1, -1) : s; };
+const unq = s => { s = s.trim(); if (/^".*"$/.test(s)) try { return JSON.parse(s); } catch { return s.slice(1, -1).replace(/\\(["\\])/g, '$1'); } return /^'.*'$/.test(s) ? s.slice(1, -1).replace(/''/g, "'") : s; };
 const quote = v => /^[\s\-?:,[\]{}#&*!|>'"%@`]|: |\s#|^$/.test(v) && v ? JSON.stringify(v) : v;
 export const frontText = P => '---\n' + P.map(p => `${p.k}: ${p.list || /^(tags|aliases)$/i.test(p.k) ? '[' + p.v.split(',').map(s => s.trim().replace(/^#/, '')).filter(Boolean).map(quote).join(', ') + ']' : quote(p.v)}`).join('\n') + (P.length ? '\n' : '') + '---';
 class Props extends WidgetType {
@@ -177,10 +177,11 @@ class Props extends WidgetType {
     const rows = P.map(p => {
       const row = el('div', 'prop'), k = el('input', 'pk'), isTags = /^tags?$/i.test(p.k), v = el('div', 'pv'), i = el('input', 'pi'); k.value = p.k; k.setAttribute('aria-label', 'Property name'); k.onchange = () => { p.k = k.value.replace(/[:\n]/g, '').trim(); write(true); };
       i.value = p.v; i.placeholder = 'Empty'; i.setAttribute('aria-label', p.k); if (/^(date|created|due|deadline|published)$/i.test(p.k) && /^(\d{4}-\d\d-\d\d)?$/.test(p.v)) i.type = 'date';
-      const pills = () => { v.querySelector('.pills')?.remove(); if ((p.list || isTags) && p.v) { const s = el('span', 'pills'); p.v.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean).forEach(x => { const t = el('button', isTags ? 'tag' : 'tag plain', x); t.type = 'button'; t.onclick = e => { e.stopPropagation(); isTags ? host.openTag(x) : i.focus(); }; s.append(t); }); s.onclick = () => i.focus(); v.prepend(s); v.classList.add('has'); } else v.classList.remove('has'); };
+      const pills = () => { v.querySelector('.pills')?.remove(); if ((p.list || isTags) && p.v) { const s = el('span', 'pills'); p.v.split(',').map(x => x.trim().replace(/^#/, '')).filter(Boolean).forEach(x => { const t = el('button', isTags ? 'tag' : 'tag plain', x.replace(/^\[\[([^\]|]+)(\|[^\]]*)?\]\]$/, '$1')); t.type = 'button'; t.onclick = e => { e.stopPropagation(); isTags ? host.openTag(x) : i.focus(); }; s.append(t); }); s.onclick = () => i.focus(); v.prepend(s); v.classList.add('has'); } else v.classList.remove('has'); };
       i.onchange = () => { p.v = i.value.trim(); write(); pills(); }; i.commit = () => { p.v = i.value.trim(); write(); }; k.commit = () => k.onchange(); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { i.blur(); view.focus(); } }; k.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); i.focus(); } }; v.append(i); pills();
       const x = el('button', 'px'); x.type = 'button'; x.innerHTML = svg('M6 6l12 12M18 6L6 18'); x.setAttribute('aria-label', 'Remove ' + p.k); x.onclick = () => { P.splice(P.indexOf(p), 1); if (!P.length) { const r = frontRange(view.state.doc); view.dispatch({ changes: { from: 0, to: Math.min(view.state.doc.length, r.to + 1) } }); } else write(true); };
-      row.append(k, v, x); return row;
+      const go = el('button', 'px po'), link = () => { go.hidden = !/^https?:\/\/\S+$/.test(p.v); }; go.type = 'button'; go.innerHTML = svg('M9 6h9v9M18 6L6.500 17.500'); go.setAttribute('aria-label', 'Open this link'); go.title = 'Open'; go.onclick = () => open(p.v, '_blank', 'noopener'); link(); i.addEventListener('change', link);
+      row.append(k, v, go, x); return row;
     });
     const add = el('button', 'padd', 'Add property'); add.type = 'button'; add.onclick = () => { let n = 'property', i = 2; while (P.some(p => p.k === n)) n = 'property ' + i++; P.push({ k: n, v: '', list: false }); write(true); setTimeout(() => { const q = [...box.querySelectorAll('.pk')].pop(); q?.focus(); q?.select(); }); };
     box.replaceChildren(...rows, add);
