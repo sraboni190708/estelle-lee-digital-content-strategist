@@ -3,7 +3,7 @@ import { autoEmbeds } from './embeds.js';
 import { webAddress } from './address.js';
 const at = (...L) => u => L.some(d => { const [h, ...p] = d.split('/'), host = u.hostname.replace(/^www\./, ''); return (host === h || host.endsWith('.' + h)) && (!p.length || u.pathname.startsWith('/' + p.join('/'))); });
 export const KINDS = {
-  video: { name: 'Videos', sub: 'YouTube, Vimeo, TikTok and so on', is: at('youtube.com/watch', 'youtube.com/shorts', 'youtube.com/live', 'youtu.be', 'vimeo.com', 'tiktok.com', 'twitch.tv', 'dailymotion.com', 'dai.ly', 'loom.com/share', 'bilibili.com/video', 'b23.tv', 'ted.com/talks') },
+  video: { name: 'Videos', sub: 'YouTube, Vimeo, TikTok', is: at('youtube.com/watch', 'youtube.com/shorts', 'youtube.com/live', 'youtu.be', 'vimeo.com', 'tiktok.com', 'twitch.tv', 'dailymotion.com', 'dai.ly', 'loom.com/share', 'bilibili.com/video', 'b23.tv', 'ted.com/talks') },
   posts: { name: 'Posts', sub: 'X, Threads, Reddit, Bluesky, LinkedIn', is: at('x.com', 'twitter.com', 'threads.net', 'threads.com', 'reddit.com', 'redd.it', 'bsky.app', 'mastodon.social', 'linkedin.com/posts', 'linkedin.com/feed', 'instagram.com', 'facebook.com', 'news.ycombinator.com', 'tumblr.com') },
   music: { name: 'Music and podcasts', sub: 'Spotify, Apple, SoundCloud', is: at('open.spotify.com', 'music.apple.com', 'podcasts.apple.com', 'soundcloud.com', 'bandcamp.com', 'music.youtube.com') },
   code: { name: 'Code', sub: 'GitHub, GitLab, Stack Overflow', is: at('github.com', 'gist.github.com', 'gitlab.com', 'stackoverflow.com', 'codepen.io', 'npmjs.com', 'huggingface.co') },
