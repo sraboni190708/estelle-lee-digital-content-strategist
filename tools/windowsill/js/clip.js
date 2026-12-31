@@ -14,12 +14,17 @@ const urlOf = s => { try { return new URL(s); } catch { return null; } };
 export const isVideo = s => { const u = urlOf(s); return !!u && KINDS.video.is(u); };
 // A website you named yourself comes before a kind, and the longest name wins: github.com/obsidianmd over github.com
 const siteOf = s => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
-export function folderFor(s, clips) {
-  const u = urlOf(s); if (!u) return clips.rest; const full = (u.hostname.replace(/^www\./, '') + u.pathname).toLowerCase().replace(/\/+$/, ''), host = u.hostname.toLowerCase();
+// Tags are a third thing a rule can hold. Until you type your own, videos get the pair you'd look them up by and everything else says it's a clipping
+export const cleanTags = s => [...new Set(String(s).split(/[\s,#]+/).map(t => t.replace(/[^\p{L}\p{N}_\/-]/gu, '').replace(/^[-/]+|[-/]+$/g, '')).filter(Boolean))].slice(0, 12).join(' ');
+export const usualTags = k => k === 'video' || k && !KINDS[k] && isVideo('https://' + k) ? 'video watch-later' : 'clippings';
+export const folderFor = (s, clips) => ruleFor(s, clips)[1];
+export function tagsFor(s, clips) { const r = ruleFor(s, clips), t = r[0] ? r[2] : clips.tags; return (t ?? (isVideo(s) ? 'video watch-later' : 'clippings')).split(' ').filter(Boolean); }
+function ruleFor(s, clips) {
+  const u = urlOf(s); if (!u) return [0, clips.rest]; const full = (u.hostname.replace(/^www\./, '') + u.pathname).toLowerCase().replace(/\/+$/, ''), host = u.hostname.toLowerCase();
   const sites = clips.rules.filter(([k]) => !KINDS[k] && siteOf(k)).sort((a, b) => b[0].length - a[0].length).find(([k]) => { const w = siteOf(k); return w.includes('/') ? full === w || full.startsWith(w + '/') : host === w || host.endsWith('.' + w); });
-  return (sites || clips.rules.find(([k]) => KINDS[k]?.is(u)) || [0, clips.rest])[1];
+  return (sites || clips.rules.find(([k]) => KINDS[k]?.is(u)) || [0, clips.rest]);
 }
-export const cleanClips = (c, folder) => { if (!c || typeof c !== 'object') return structuredClone(CLIPS); const f = v => typeof v === 'string' ? folder(v) : ''; return { rest: typeof c.rest === 'string' ? f(c.rest) : CLIPS.rest, rules: (Array.isArray(c.rules) ? c.rules : CLIPS.rules).filter(r => Array.isArray(r) && typeof r[0] === 'string').slice(0, 60).map(r => [KINDS[r[0]] ? r[0] : siteOf(r[0]).slice(0, 120), f(r[1])]) }; };
+export const cleanClips = (c, folder) => { if (!c || typeof c !== 'object') return structuredClone(CLIPS); const f = v => typeof v === 'string' ? folder(v) : ''; return { rest: typeof c.rest === 'string' ? f(c.rest) : CLIPS.rest, ...(typeof c.tags === 'string' ? { tags: cleanTags(c.tags) } : {}), rules: (Array.isArray(c.rules) ? c.rules : CLIPS.rules).filter(r => Array.isArray(r) && typeof r[0] === 'string').slice(0, 60).map(r => [KINDS[r[0]] ? r[0] : siteOf(r[0]).slice(0, 120), f(r[1]), ...(typeof r[2] === 'string' ? [cleanTags(r[2])] : [])]) }; };
 
 // The part of an address that says who sent you isn't part of the page
 export function tidyUrl(s) { const u = urlOf(s); if (!u) return s; for (const k of [...u.searchParams.keys()]) if (/^(utm_\w+|fbclid|gclid|dclid|msclkid|igshid|igsh|mc_[ce]id|_hsenc|_hsmi|ref_src|ref_url)$/i.test(k) || (k === 'si' && /youtu|spotify/.test(u.hostname))) u.searchParams.delete(k); return u.href.replace(/\?$/, ''); }
@@ -51,9 +56,9 @@ export async function grab(url) {
 // ---- the note. The same properties Obsidian Web Clipper writes, so old and new clippings match
 const q = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\s+/g, ' ').trim() + '"', day = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const hasTranscript = md => /^#{1,3} transcript/im.test(md) || (md.match(/^\*\*\d+:\d\d(:\d\d)?\*\*/gm) || []).length > 2;
-export function noteFrom(c, now = new Date()) {
+export function noteFrom(c, tags = tagsFor(c.url, CLIPS), now = new Date()) {
   const p = c.published && new Date(c.published), who = c.author.split(/\s*,\s*(?=\S)/).filter(Boolean).slice(0, 8), y = ['---', `title: ${q(c.title || c.url)}`, `source: ${q(c.url)}`];
-  if (who.length) y.push('author:', ...who.map(a => `  - ${q('[[' + a.replace(/[[\]|#^]/g, ' ') + ']]')}`)); if (p && !isNaN(p)) y.push(`published: ${/^\d{4}-\d\d-\d\d/.exec(c.published)?.[0] || day(p)}`); y.push(`created: ${day(now)}`); if (c.description) y.push(`description: ${q(c.description.slice(0, 400))}`); y.push('tags:', '  - "clippings"', '---');
+  if (who.length) y.push('author:', ...who.map(a => `  - ${q('[[' + a.replace(/[[\]|#^]/g, ' ') + ']]')}`)); if (p && !isNaN(p)) y.push(`published: ${/^\d{4}-\d\d-\d\d/.exec(c.published)?.[0] || day(p)}`); y.push(`created: ${day(now)}`); if (c.description) y.push(`description: ${q(c.description.slice(0, 400))}`); if (tags.length) y.push('tags:', ...tags.map(t => `  - ${q(t)}`)); y.push('---');
   let md = c.markdown.replace(/\r\n?/g, '\n').trim(); if (isVideo(c.url) && autoEmbeds(c.url)) md = `![](${c.url})\n\n` + md.replace(/^!\[[^\]]*\]\(https?:\/\/(www\.)?(youtube(-nocookie)?\.com|youtu\.be|player\.vimeo\.com|vimeo\.com)[^)]*\)\s*/, '');
   return y.join('\n') + '\n\n' + (md || (isVideo(c.url) ? '' : `[${(c.title || c.url).replace(/[[\]]/g, '')}](${c.url})`)).trim() + '\n';
 }

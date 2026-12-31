@@ -69,7 +69,7 @@ ${T}
 
 - **Daily notes:** press **${C} ${MAC ? '⇧' : 'Shift'} D**, or pick a day in the calendar. Going to today from another day’s note swaps it in, so old days don’t pile up. You can choose their folder and a note to start from under **Daily**.
 - **Inbox:** press **${C} ${MAC ? '⇧' : 'Shift'} I**, type whatever is on your mind and press Enter. It lands in a note called Inbox, and you stay where you were.
-- **Save a link:** press **${C} ${MAC ? '⇧' : 'Shift'} L** and paste one or more links. The whole page becomes a note in your Clippings folder, and videos go to Videos. Choose other folders for any kind of link, or any website, in settings under **Extras**. For video transcripts, and a button that saves whatever page you’re on, add the **Windowsill clipper** to your browser from the same place.
+- **Save a link:** press **${C} ${MAC ? '⇧' : 'Shift'} L** and paste one or more links. The whole page becomes a note in your Clippings folder, and videos go to Videos, tagged \`video\` and \`watch-later\`. Choose other folders and tags for any kind of link, or any website, in settings under **Extras**. For video transcripts, and a button that saves whatever page you’re on, add the **Windowsill clipper** to your browser from the same place.
 - **Focus:** there’s a timer, **Dim other text**, which leaves only the paragraph or line you’re on at full strength, and an “only forward” mode for messy first drafts.
 
 ## Make it yours
